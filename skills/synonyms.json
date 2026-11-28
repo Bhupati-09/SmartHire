@@ -1,0 +1,14 @@
+{
+    "js": "javascript",
+    "ts": "typescript",
+    "py": "python",
+    "ml": "machine learning",
+    "dl": "deep learning",
+    "sklearn": "scikit-learn",
+    "postgres": "postgresql",
+    "mongo": "mongodb",
+    "k8s": "kubernetes",
+    "nextjs": "next.js",
+    "rest": "rest api",
+    "apis": "rest api"
+}

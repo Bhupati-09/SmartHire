@@ -1,0 +1,44 @@
+
+{
+    "programming_languages": [
+        "python",
+        "java",
+        "javascript",
+        "typescript",
+        "c++",
+        "c#"
+    ],
+    "data_science": [
+        "machine learning",
+        "deep learning",
+        "pandas",
+        "numpy",
+        "statistics",
+        "pytorch"
+    ],
+    "databases": [
+        "sql",
+        "mysql",
+        "postgresql",
+        "mongodb",
+        "redis"
+    ],
+    "cloud_devops": [
+        "aws",
+        "docker",
+        "kubernetes",
+        "spark"
+    ],
+    "frontend": [
+        "react",
+        "html",
+        "css",
+        "next.js",
+        "tailwind"
+    ],
+    "backend": [
+        "rest api",
+        "microservices",
+        "graphql"
+    ]
+}
