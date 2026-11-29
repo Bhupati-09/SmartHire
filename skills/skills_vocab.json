@@ -11,6 +11,7 @@
     "data_science": [
         "machine learning",
         "deep learning",
+        "scikit-learn",
         "pandas",
         "numpy",
         "statistics",

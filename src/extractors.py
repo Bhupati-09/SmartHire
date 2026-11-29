@@ -10,9 +10,15 @@ from src.cleaning import clean_text
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def extract_skills(text: str, vocab_path="skills/skills_vocab.json") -> list:
-    """Extract known skills from resume or job-description text."""
+def extract_skills(
+    text: str,
+    vocab_path="skills/skills_vocab.json",
+    synonyms_path="skills/synonyms.json",
+) -> list:
+    """Extract canonical skills, including recognized synonyms."""
+
     cleaned = clean_text(text)
+
     if not cleaned:
         return []
 
@@ -20,18 +26,45 @@ def extract_skills(text: str, vocab_path="skills/skills_vocab.json") -> list:
     if not vocab_file.is_absolute():
         vocab_file = PROJECT_ROOT / vocab_file
 
+    synonyms_file = Path(synonyms_path)
+    if not synonyms_file.is_absolute():
+        synonyms_file = PROJECT_ROOT / synonyms_file
+
     with vocab_file.open("r", encoding="utf-8") as file:
         vocabulary = json.load(file)
 
+    with synonyms_file.open("r", encoding="utf-8") as file:
+        synonyms = json.load(file)
+
+    all_skills = {
+        skill.lower()
+        for skills in vocabulary.values()
+        for skill in skills
+    }
+
     detected = set()
 
-    for skills in vocabulary.values():
-        for skill in skills:
-            skill_text = skill.lower()
-            pattern = rf"(?<![A-Za-z0-9]){re.escape(skill_text)}(?![A-Za-z0-9])"
+    for skill in all_skills:
+
+        # Check the canonical skill and all its aliases.
+        aliases = [
+            alias
+            for alias, canonical in synonyms.items()
+            if canonical == skill
+        ]
+
+        terms_to_check = [skill] + aliases
+
+        for term in terms_to_check:
+            pattern = (
+                rf"(?<![A-Za-z0-9])"
+                rf"{re.escape(term.lower())}"
+                rf"(?![A-Za-z0-9])"
+            )
 
             if re.search(pattern, cleaned):
-                detected.add(skill_text)
+                detected.add(skill)
+                break
 
     return sorted(detected)
 
@@ -113,6 +146,7 @@ def extract_degree(text: str) -> int | None:
             r"\bb\.e\.?\b",
             r"\bb\.?sc\b",
             r"\bb\.?a\.?\b",
+	    r"\bbachelor'?s?\b",
         ],
         1: [
             r"\bdiploma\b",

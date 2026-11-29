@@ -43,6 +43,14 @@ def extract_features(
         item["status"] == "Met" for item in preferred
     )
 
+    mandatory_mentioned = sum(
+        item["status"] == "Mentioned" for item in mandatory
+    )
+
+    preferred_mentioned = sum(
+        item["status"] == "Mentioned" for item in preferred
+    )
+
     required_experience = [
         item["requirement"]
         for item in match_results
@@ -101,7 +109,11 @@ def extract_features(
             item["status"] == "Not mentioned" for item in mandatory
         ),
 
+        "mandatory_mentioned_count": mandatory_mentioned,
+
         "preferred_met_count": preferred_met,
+
+        "preferred_mentioned_count": preferred_mentioned,
 
         "resume_skill_count": len(extract_skills(resume_text)),
 
