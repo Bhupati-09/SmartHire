@@ -37,3 +37,6 @@ tzdata==2026.6
 urllib3==2.8.0
 uvicorn==0.54.0
 websockets==17.4
+lightgbm==4.7.0
+pypdf==7.2.0
+python-docx==1.2.0

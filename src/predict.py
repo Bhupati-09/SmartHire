@@ -1,4 +1,6 @@
 
+from functools import lru_cache
+
 import joblib
 import pandas as pd
 
@@ -7,30 +9,61 @@ from src.matcher import match_requirements
 from src.features import extract_features
 
 
-MODEL_PATH = "models/smarthire_model.joblib"
+MODEL_PATHS = {
+    "Logistic Regression": "models/logistic_regression_model.joblib",
+    "LightGBM": "models/lightgbm_model.joblib",
+}
+
 VECTORIZER_PATH = "models/tfidf_vectorizer.joblib"
 
 
-def predict_candidate(resume_text: str, jd_text: str) -> dict:
+@lru_cache(maxsize=2)
+def load_model(model_name: str):
+    """Load and cache a trained model."""
+
+    if model_name not in MODEL_PATHS:
+        raise ValueError(f"Unknown model: {model_name}")
+
+    saved = joblib.load(MODEL_PATHS[model_name])
+    model = saved["model"]
+
+    # Avoid native threading conflicts on macOS.
+    if model_name == "LightGBM":
+        model.set_params(classifier__n_jobs=1)
+
+    return model, saved["feature_columns"]
+
+
+@lru_cache(maxsize=1)
+def load_vectorizer():
+    """Load and cache the TF-IDF vectorizer."""
+
+    return joblib.load(VECTORIZER_PATH)
+
+
+def predict_candidate(
+    resume_text: str,
+    jd_text: str,
+    model_name: str = "Logistic Regression",
+) -> dict:
     """
     Predict candidate suitability and generate an explainable result.
     """
 
-    saved = joblib.load(MODEL_PATH)
-    model = saved["model"]
-    feature_columns = saved["feature_columns"]
+    if not resume_text.strip() or not jd_text.strip():
+        raise ValueError("Resume and job description cannot be empty.")
 
-    vectorizer = joblib.load(VECTORIZER_PATH)
+    model, feature_columns = load_model(model_name)
+    vectorizer = load_vectorizer()
 
     requirements = extract_requirements(jd_text)
-
     matches = match_requirements(resume_text, requirements)
 
     features = extract_features(
         resume_text,
         jd_text,
         matches,
-        vectorizer
+        vectorizer,
     )
 
     X = pd.DataFrame([features], columns=feature_columns)
@@ -64,15 +97,13 @@ def predict_candidate(resume_text: str, jd_text: str) -> dict:
     matched_skills = [
         item["requirement"]
         for item in matches
-        if item["type"] == "skill"
-        and item["status"] == "Met"
+        if item["type"] == "skill" and item["status"] == "Met"
     ]
 
     mentioned_skills = [
         item["requirement"]
         for item in matches
-        if item["type"] == "skill"
-        and item["status"] == "Mentioned"
+        if item["type"] == "skill" and item["status"] == "Mentioned"
     ]
 
     missing_mandatory = [
@@ -89,13 +120,11 @@ def predict_candidate(resume_text: str, jd_text: str) -> dict:
     ]
 
     experience_requirements = [
-        item for item in matches
-        if item["type"] == "experience"
+        item for item in matches if item["type"] == "experience"
     ]
 
     degree_requirements = [
-        item for item in matches
-        if item["type"] == "degree"
+        item for item in matches if item["type"] == "degree"
     ]
 
     experience_assessment = (
@@ -111,12 +140,11 @@ def predict_candidate(resume_text: str, jd_text: str) -> dict:
     )
 
     return {
+        "model_name": model_name,
         "score": round(score, 2),
         "suitability": suitability,
         "predicted_label": predicted_label,
-        "top_class_probability": round(
-            top_class_probability, 4
-        ),
+        "top_class_probability": round(top_class_probability, 4),
         "probabilities": {
             "poor_match": round(poor_probability, 4),
             "potential_match": round(potential_probability, 4),
@@ -132,3 +160,4 @@ def predict_candidate(resume_text: str, jd_text: str) -> dict:
         "degree_assessment": degree_assessment,
         "requirements": matches,
     }
+
