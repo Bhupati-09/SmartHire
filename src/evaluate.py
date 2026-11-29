@@ -11,44 +11,43 @@ from sklearn.metrics import (
 )
 
 
-FEATURE_PATH = "data/processed/holdout_features.csv"
-MODEL_PATH = "models/smarthire_model.joblib"
+HOLDOUT_PATH = "data/processed/holdout_features.csv"
+
+MODELS = {
+    "Logistic Regression": "models/logistic_regression_model.joblib",
+    "LightGBM": "models/lightgbm_model.joblib",
+}
 
 
-def main():
-    print("Loading model and holdout data...")
+def evaluate_model(name, model_path, df):
+    saved = joblib.load(model_path)
 
-    saved = joblib.load(MODEL_PATH)
     model = saved["model"]
     feature_columns = saved["feature_columns"]
-
-    df = pd.read_csv(FEATURE_PATH)
 
     X_test = df[feature_columns]
     y_test = df["label"]
 
-    print(f"Holdout samples: {len(X_test)}")
-
-    print("\nGenerating predictions...")
-
     predictions = model.predict(X_test)
 
-    # Overall metrics
-    accuracy = accuracy_score(y_test, predictions)
-    balanced_accuracy = balanced_accuracy_score(
-        y_test, predictions
-    )
-    macro_f1 = f1_score(
-        y_test, predictions, average="macro"
-    )
+    metrics = {
+        "Model": name,
+        "Accuracy": accuracy_score(y_test, predictions),
+        "Balanced Accuracy": balanced_accuracy_score(
+            y_test, predictions
+        ),
+        "Macro F1": f1_score(
+            y_test, predictions, average="macro"
+        ),
+    }
 
-    print("\n========== HOLDOUT RESULTS ==========")
+    print(f"\n{'=' * 15} {name} {'=' * 15}")
 
-    print(f"Accuracy:          {accuracy:.4f}")
-    print(f"Balanced accuracy: {balanced_accuracy:.4f}")
-    print(f"Macro F1-score:    {macro_f1:.4f}")
+    print(f"Accuracy:          {metrics['Accuracy']:.4f}")
+    print(f"Balanced accuracy: {metrics['Balanced Accuracy']:.4f}")
+    print(f"Macro F1:          {metrics['Macro F1']:.4f}")
 
-    print("\n========== CLASSIFICATION REPORT ==========")
+    print("\nClassification Report:")
 
     print(
         classification_report(
@@ -64,40 +63,67 @@ def main():
         )
     )
 
-    print("\n========== CONFUSION MATRIX ==========")
-
-    matrix = confusion_matrix(
-        y_test,
-        predictions,
-        labels=[0, 1, 2],
-    )
+    print("\nConfusion Matrix:")
 
     print(
         pd.DataFrame(
-            matrix,
+            confusion_matrix(y_test, predictions, labels=[0, 1, 2]),
             index=["Actual Poor", "Actual Potential", "Actual Good"],
-            columns=["Predicted Poor", "Predicted Potential", "Predicted Good"],
+            columns=[
+                "Predicted Poor",
+                "Predicted Potential",
+                "Predicted Good",
+            ],
         )
     )
 
-    # Save predictions for error analysis.
-    results = df[
-        ["pair_id", "resume_id", "jd_id", "label"]
-    ].copy()
+    return metrics, predictions
 
-    results["predicted_label"] = predictions
-    results["correct"] = (
-        results["label"] == results["predicted_label"]
-    )
 
-    results.to_csv(
-        "data/processed/holdout_predictions.csv",
+def main():
+    print("Loading holdout data...")
+
+    df = pd.read_csv(HOLDOUT_PATH)
+
+    print(f"Holdout samples: {len(df)}")
+
+    results = []
+
+    for name, path in MODELS.items():
+        metrics, predictions = evaluate_model(name, path, df)
+
+        results.append(metrics)
+
+        output = df[
+            ["pair_id", "resume_id", "jd_id", "label"]
+        ].copy()
+
+        output["predicted_label"] = predictions
+        output["correct"] = (
+            output["label"] == output["predicted_label"]
+        )
+
+        safe_name = name.lower().replace(" ", "_")
+
+        output.to_csv(
+            f"data/processed/{safe_name}_holdout_predictions.csv",
+            index=False,
+        )
+
+    comparison = pd.DataFrame(results)
+
+    comparison.to_csv(
+        "data/processed/model_comparison.csv",
         index=False,
     )
 
-    print("\nPredictions saved to:")
-    print("data/processed/holdout_predictions.csv")
+    print("\n========== MODEL COMPARISON ==========")
+    print(comparison.to_string(index=False))
+
+    print("\nComparison saved to:")
+    print("data/processed/model_comparison.csv")
 
 
 if __name__ == "__main__":
     main()
+
