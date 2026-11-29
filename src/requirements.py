@@ -33,6 +33,9 @@ def extract_requirements(text: str) -> list:
         "bonus",
         "desirable",
         "ideally",
+        "advantage",
+        "useful",
+        "beneficial",
     ]
 
     not_required_patterns = [
