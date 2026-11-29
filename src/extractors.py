@@ -110,7 +110,7 @@ def extract_degree(text: str) -> int | None:
             r"\bbachelor'?s degree\b",
             r"\bbachelors\b",
             r"\bb\.?tech\b",
-            r"\bb\.?e\.?\b",
+            r"\bb\.e\.?\b",
             r"\bb\.?sc\b",
             r"\bb\.?a\.?\b",
         ],

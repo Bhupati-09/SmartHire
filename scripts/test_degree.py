@@ -11,8 +11,17 @@ test_cases = [
     "PhD in Machine Learning",
     "Doctorate in Computer Science",
     "Completed B.Tech and MBA",
-    "Python developer with SQL skills"
+    "Python developer with SQL skills",
+    " AWS experience would be a plus.",
+    "Python developer should be able to work independently.",
+    "B.E. in Mechanical Engineering",
 ]
+
+expected_regressions = {
+    test_cases[-3]: None,
+    test_cases[-2]: None,
+    test_cases[-1]: 2,
+}
 
 for text in test_cases:
     result = extract_degree(text)
@@ -20,3 +29,7 @@ for text in test_cases:
     print(f"Input: {text}")
     print(f"Degree level: {result}")
     print("-" * 40)
+
+    if text in expected_regressions:
+        expected = expected_regressions[text]
+        assert result == expected, f"Expected {expected!r}, got {result!r} for {text!r}"
